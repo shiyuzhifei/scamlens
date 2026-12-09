@@ -1,66 +1,45 @@
 # ScamLens
 
-**Understand a suspicious message — before you click.**
+Paste a suspicious message. Get the reason it is suspicious, the phrase that gave it away, and the one thing to do next.
 
-Paste a text, email or DM. ScamLens explains what the message is trying to get from you, in
-plain language, and tells you what to do next. It runs entirely in your browser: no server,
-no account, no upload, no analytics.
-
-Built for **SafeSpace Hacks (December 2026)**.
+**Live:** https://shiyuzhifei.github.io/scamlens/
+**Tests:** https://shiyuzhifei.github.io/scamlens/tests.html
 
 ## Why
 
-Security advice is written for people who already understand security. The people who get
-hurt most — older relatives, first-job workers, new phone owners — are handed warnings like
-"be careful of phishing" and a link.
+Security advice is written by people who already understand security, for people who do not. "Watch out for phishing" is not actionable at 9pm when a text says your account closes in 24 hours.
 
-ScamLens flips it: paste the message, get the reasoning. Not "this is phishing" but
-*"it asks for a code — a code is the last lock on your account — never share it, not with
-'support', not with family."*
+ScamLens takes the other approach. Instead of a verdict, it returns the evidence: this sentence asks for the code, this link is a disposable host pretending to be a bank, this deadline is there to stop you checking.
 
 ## What it does
 
-- **Risk score (0–100)** with four levels: low signal → suspicious → high risk → critical.
-- **Intent, not just verdict** — "get money out of you", "take over an account",
-  "get you onto a fake page".
-- **Per-signal explanation** — what was detected, the quoted fragment, why it matters, what to do.
-- **Link autopsy** — shortened links, raw IPs, punycode, high-risk TLDs, brands on foreign
-  domains, stacked hyphens.
-- **Marked-up message** — the risky phrases highlighted in the original text.
-- **Next steps** that adapt to what was found (codes vs. payment vs. impersonation).
+- **Score 0–100**, four levels, from low signal to critical.
+- **Intent** — what the message is after: money, an account, a fake page, a reply.
+- **Signals** — every match with the quoted phrase, why it matters, and the counter-move.
+- **Link autopsy** — shorteners, raw IPs, punycode, cheap TLDs, brands on foreign domains, stacked hyphens.
+- **The message, marked up** — risky phrases highlighted in context.
+- **Next steps** that change with what was found.
 
-## How it works
-
-14 weighted heuristics (payment pressure, credential asks, urgency, threats, prizes,
-impersonation, channel switching, secrecy, fake jobs, reply bait, shouting) plus a URL
-analyser. Everything is client-side vanilla JavaScript — no build step, no dependency, no
-network call.
+## Files
 
 ```
-index.html   ~15 KB, self-contained
+index.html   the interface
+engine.js    11 weighted rules + URL analyser (no DOM)
+tests.html   15-case regression suite, runs in the browser
 ```
 
-## Run it
+No build step, no dependencies, no network calls. Open `index.html` or use the live link.
 
-Open `index.html` in any modern browser. That's it. Works offline.
+## Tests
 
-## Honest limits
+15 cases: 7 scams, 2 borderline, 6 ordinary messages. The suite asserts a band per case and prints the pass count. It runs against the same `engine.js` the app uses, so a rule tweak that breaks a case shows up immediately.
 
-- It is a second opinion, not a verdict. A clean score does not make a message safe.
-- Patterns are English-first. Chinese / Spanish / other-language scams will score lower
-  until the rule packs are translated (next step).
-- Heuristics can be evaded by careful scammers; this is designed for the common case that
-  actually reaches people.
+Why it exists: an unbalanced bracket in one regex silently broke the whole script. The page rendered, the button did nothing, and there was no error in the console. The suite is the answer to that class of bug.
+
+## Limits
+
+English-first rules. A Chinese or Spanish scam will score low — not because it is safe, but because the patterns are not written yet. A clean score is a prompt to look closer, not proof of safety.
 
 ## Next
 
-- Translate rule packs (zh, es, hi) and add a language detector.
-- Browser extension: right-click a message → explain.
-- Local model fallback for messages that match no rule but still read wrong.
-- Shareable "explain this to my mum" card export.
-
-## Disclosure
-
-Built during the event window with an AI coding agent (DeepSeek Harness) doing pair
-programming: rule design, UI and copy were iterated with the agent; the human reviewed and
-tested every behaviour. No code was carried over from a previous project.
+Language packs, a browser extension, and a printable "show this to my mum" card with the score, the three actions and no jargon.

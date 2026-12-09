@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScamLens — regression tests</title>
+<style>
+  :root{--bg:#0b1220;--card:#121e33;--line:#22314c;--ink:#e8eefc;--dim:#93a4c3;--ok:#2ecc8f;--bad:#ff5d5d;--warn:#ffb020}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 20px 70px}
+  h1{font-size:24px;margin:0 0 6px}
+  .sub{color:var(--dim);margin:0 0 20px}
+  .summary{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+  .stat b{display:block;font-size:22px}
+  .stat span{color:var(--dim);font-size:12px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+  th{background:#0e1a2c;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pass{color:var(--ok);font-weight:700}
+  .fail{color:var(--bad);font-weight:700}
+  .quote{color:var(--dim);font-size:12.5px;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  button{margin-top:18px;background:#1f6fed;color:#fff;border:0;border-radius:10px;padding:11px 18px;font:600 14px/1 inherit;cursor:pointer}
+  .note{margin-top:16px;color:var(--dim);font-size:13px;line-height:1.8}
+  a{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ScamLens — regression tests</h1>
+  <p class="sub">Each row is a message with an expected band. The suite runs on load, in the browser, against the same <code>engine.js</code> the app uses.</p>
+  <div class="summary" id="summary"></div>
+  <table>
+    <thead><tr><th>#</th><th>Case</th><th>Message</th><th class="n">Score</th><th>Band</th><th>Expected</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <button id="again">Run again</button>
+  <p class="note">These are synthetic examples written for the suite — no real messages, accounts or personal data. Adding a case is one object in the <code>CASES</code> array below; a rule change that breaks one shows up here.</p>
+  <p class="note"><a href="index.html">← back to ScamLens</a></p>
+</div>
+
+<script src="engine.js"></script>
+<script>
+(() => {
+  "use strict";
+  const CASES = [
+    // ---- expected scam ----
+    { n:"bank phishing", expect:"high", text:"SECURITY ALERT: Your account has been suspended due to suspicious activity. Verify your identity within 24 hours or access will be blocked permanently. Confirm your card number and the verification code we just sent: https://secure-verify-account.top/login" },
+    { n:"delivery fee", expect:"high", text:"DHL: your parcel is held at customs. A clearance fee of $2.99 is required before delivery. Pay here: http://dhl-redelivery.click/pay — final notice, parcel returns in 12 hours." },
+    { n:"fake job", expect:"high", text:"Hi! I saw your profile. We are hiring immediately for a part-time job offer, work from home, earn up to $450 per day, no experience needed. Add me on WhatsApp to start. Payment in USDT. Do not tell your current employer." },
+    { n:"family emergency", expect:"high", text:"Mum, I lost my phone, this is my new number. I need you to send money urgently for a train ticket, I will explain later. Please do not tell dad. Send it to my friend's account: https://tinyurl.com/2p9x8abc" },
+    { n:"prize", expect:"high", text:"Congratulations! You have won a $1,000 gift card. Claim your prize within 24 hours by confirming your details at http://claim-reward-now.top/win" },
+    { n:"crypto pitch", expect:"high", text:"URGENT: guaranteed 30% weekly returns. Wire transfer only. Add me on Telegram and do not tell anyone — this offer expires tonight." },
+    { n:"account closure threat", expect:"high", text:"FINAL NOTICE: your account will be suspended. Call us immediately to confirm your identity and provide your password." },
+    // ---- expected grey ----
+    { n:"card update", expect:"med", text:"Netflix: your payment failed. Please update your card number in the app to keep watching." },
+    { n:"apple id verify", expect:"med", text:"Apple: verify your account to avoid interruption. Click here to confirm your details." },
+    // ---- expected legitimate ----
+    { n:"running late", expect:"low", text:"Hey, running 10 min late — can you order me the usual? I'll pay you back tonight." },
+    { n:"shipped", expect:"low", text:"Your Amazon order has shipped. Track it in the app. Delivery is expected Thursday." },
+    { n:"dentist", expect:"low", text:"Reminder: dentist appointment tomorrow at 3pm. Reply stop to cancel." },
+    { n:"standup", expect:"low", text:"Team standup moved to 9:30, same link. No agenda change." },
+    { n:"lunch", expect:"low", text:"Team lunch on Friday? I'll book the usual place if everyone's in." },
+    { n:"front desk", expect:"low", text:"Your parcel is at the front desk, collect it whenever you're free." }
+  ];
+
+  const BANDS = { low:[0,24], med:[25,49], high:[50,100] };
+  const bandOf = (s) => s >= 50 ? "high" : s >= 25 ? "med" : "low";
+
+  function render(){
+    const rows = [], stats = { pass:0, fail:0 };
+    CASES.forEach((c, i) => {
+      const r = window.ScamLens.run(c.text);
+      const band = bandOf(r.score);
+      const ok = band === c.expect;
+      ok ? stats.pass++ : stats.fail++;
+      rows.push(`<tr>
+        <td class="n">${i + 1}</td>
+        <td>${c.n}</td>
+        <td class="quote" title="${c.text.replace(/"/g, "&quot;")}">${c.text}</td>
+        <td class="n">${r.score}</td>
+        <td>${band}</td>
+        <td>${c.expect}</td>
+        <td class="${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</td>
+      </tr>`);
+    });
+    document.getElementById("rows").innerHTML = rows.join("");
+    const pct = Math.round(stats.pass / CASES.length * 100);
+    document.getElementById("summary").innerHTML = `
+      <div class="stat"><b class="${stats.fail ? "fail" : "pass"}">${stats.pass}/${CASES.length}</b><span>cases passing</span></div>
+      <div class="stat"><b>${pct}%</b><span>pass rate</span></div>
+      <div class="stat"><b>${CASES.filter(c => c.expect === "high").length}</b><span>scam cases</span></div>
+      <div class="stat"><b>${CASES.filter(c => c.expect === "low").length}</b><span>legit cases</span></div>`;
+  }
+
+  document.getElementById("again").onclick = render;
+  render();
+})();
+</script>
+</body>
+</html>
