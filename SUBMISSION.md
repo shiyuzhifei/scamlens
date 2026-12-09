@@ -10,6 +10,9 @@
 
 Paste a suspicious message. Get the reason it is suspicious, the part of the text that gave it away, and the one thing to do next.
 
+**Timeline:** built 7–9 December 2026, inside the event's extended submission window (the page's original copy still says 22 November; the platform deadline and the organiser's "Final call" update both say 10 December).
+**AI assistance:** an AI coding agent (DeepSeek Harness) worked as pair programmer on rules, UI and copy. Every behaviour was tested in a real browser before it went in. No pre-existing code, no template.
+
 ## Inspiration
 
 My grandmother got a text that said her bank account would be closed in 24 hours. She called the number. The person on the phone asked her to read out the code the bank had just sent her.
